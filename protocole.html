@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Protocole – Mariage religieux</title>
+<style>
+:root{--bg:#1c110c;--card:#2a1a12;--ink:#fbf3ee;--muted:#d9c2b0;--accent:#f0a05a;--line:rgba(240,170,100,.35);color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+h1{font:400 28px Georgia,serif;margin:6px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+input{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;-webkit-appearance:none;appearance:none}
+button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#2a1208;font:600 16px system-ui,sans-serif;-webkit-appearance:none;appearance:none}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{margin:0;background:transparent;color:var(--muted);border:1px solid var(--line)}
+.tabs button.on{background:var(--accent);color:#2a1208;border-color:var(--accent)}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:1/1}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.frame{position:absolute;inset:18%;border:3px solid var(--accent);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.res{border-radius:16px;padding:22px;text-align:center;margin-top:14px}
+.res.ok{background:#1e9e5a}.res.warn{background:#d98c12}.res.bad{background:#c0392b}
+.res h2{margin:0 0 6px;font-size:20px}
+.res .nm{font-size:24px;font-weight:700}
+.res .tb{font:700 54px/1.1 Georgia,serif;margin:10px 0 4px;word-break:break-word}
+.res .sm{font-size:15px;opacity:.95}
+.tbimg{display:block;width:100%;border-radius:12px;margin:12px 0;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.res .dr{font:700 28px/1.2 Georgia,serif;margin:4px 0 12px}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.item b{display:block;font-size:17px}
+.pill{display:inline-block;background:var(--accent);color:#2a1208;border-radius:99px;padding:2px 12px;font-weight:700;margin-right:6px}
+.tag{font-size:13px;color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+.err{color:#ff9d8f;font-size:14px;margin-top:8px;min-height:20px}
+[hidden]{display:none!important}
+select{width:100%;padding:14px;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:var(--ink);font-size:16px}
+select option{color:#222}
+.al{background:#1e9e5a;border-radius:16px;padding:14px 16px;margin-top:12px;text-align:left;font:15px/1.4 system-ui,sans-serif}
+.al b{display:block;font-size:20px}
+.al .big{font:700 30px/1.15 Georgia,serif;margin:2px 0 4px}
+.al.old{background:rgba(255,255,255,.08)}
+.al.new{animation:alflash .9s ease-in-out 4}
+.al button{width:auto;margin:8px 0 0;padding:7px 16px;background:rgba(0,0,0,.25);color:#fff;font-size:13px}
+@keyframes alflash{50%{background:#ffb02e;color:#111}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Espace protocole</h1>
+  <div class="sub">Mariage religieux · Scan des QR codes et recherche des tables</div>
+
+  <div class="card" id="lock">
+    <label for="pin" class="small">Code d’accès du protocole</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Code">
+    <button id="enter">Entrer</button>
+    <div class="err" id="pinErr"></div>
+    <div class="small" id="relay"></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="tabs">
+      <button id="tScan" class="on">📷 Scanner</button>
+      <button id="tFind">🔎 Rechercher</button>
+      <button id="tPost">🔔 Mon poste</button>
+    </div>
+
+    <div id="paneScan">
+      <div class="card">
+        <div class="cam" id="camBox" hidden><video id="v" playsinline muted autoplay></video><div class="frame"></div></div>
+        <button id="startCam">Démarrer la caméra</button>
+        <div class="err" id="camErr"></div>
+        <div id="result" hidden></div>
+        <button class="ghost" id="next" hidden>Scanner le suivant</button>
+      </div>
+      <p class="small">Placez le QR code de l’invité dans le cadre. La table s’affiche et l’arrivée est enregistrée dans le Google Sheet.</p>
+    </div>
+
+    <div id="panePost" hidden>
+      <div class="card">
+        <label class="small" for="agent">Je suis le protocole…</label>
+        <select id="agent"></select>
+        <button id="postGo">🔔 Activer mes alertes</button>
+        <div class="err" id="postErr"></div>
+        <div class="small" id="postSt">Gardez cet écran allumé : vous serez alerté (son + vibration) dès qu’un invité de vos tables est scanné à l’entrée. Le signe 📲 indique les protocoles qui reçoivent aussi l’alerte sur Telegram.</div>
+        <div id="alerts"></div>
+      </div>
+    </div>
+
+    <div id="paneFind" hidden>
+      <div class="card">
+        <input id="q" placeholder="Nom de l’invité (sans QR code)…" autocomplete="off" autocapitalize="characters">
+        <div id="list" style="margin-top:8px"><span class="small">Tapez au moins 2 lettres.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="cv" hidden></canvas>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+var SCRIPT_URL="https://script.google.com/macros/s/AKfycbzlGQbm8HzE2Ek7v2vQ-hfsIoc0iC_bTr_Fq6pEjgxx6ySMBo_Xrsbj-7XiEgEUTpMi/exec";
+function $(i){return document.getElementById(i)}
+$('relay').textContent='Relais : …'+SCRIPT_URL.slice(-16);
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var CER='MR',PIN='',stream=null,scanning=false,busy=false;
+try{PIN=sessionStorage.getItem('pin')||''}catch(e){}
+function api(p){p.pin=PIN;var q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');
+ return fetch(SCRIPT_URL+'?'+q).then(function(r){return r.text()}).then(function(t){try{return JSON.parse(t)}catch(e){throw new Error('format')}})}
+function errMsg(e){return e&&e.message==='format'?'Le relais Google n’est pas à jour (mauvaise version déployée).':'Connexion impossible : réseau coupé, ou relais Google pas encore mis à jour (nouvelle version à déployer).'}
+function unlock(){$('lock').hidden=true;$('app').hidden=false}
+function tryPin(){PIN=$('pin').value.trim()||PIN;$('pinErr').textContent='Vérification…';
+ api({action:'search',q:'zz',ev:CER}).then(function(r){
+  if(r&&r.error){$('pinErr').textContent='Code incorrect.';PIN='';return}
+  try{sessionStorage.setItem('pin',PIN)}catch(e){}unlock()
+ }).catch(function(e){$('pinErr').textContent=errMsg(e)})}
+$('enter').onclick=tryPin;$('pin').onkeydown=function(e){if(e.key==='Enter')tryPin()};
+if(PIN)tryPin();
+
+// Onglets
+function tab(n){['Scan','Find','Post'].forEach(function(x){$('pane'+x).hidden=(x!==n);$('t'+x).className=(x===n)?'on':''});if(n!=='Scan')stopCam()}
+$('tScan').onclick=function(){tab('Scan')};$('tFind').onclick=function(){tab('Find')};$('tPost').onclick=function(){tab('Post');loadAgents()};
+
+// Scanner
+function extractId(t){try{var u=new URL(t),i=u.searchParams.get('id');if(i)return i}catch(e){}var m=String(t).match(/^INV\|([^|]+)\|/);return m?m[1]:null}
+function stopCam(){scanning=false;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('camBox').hidden=true;$('startCam').hidden=false}
+$('startCam').onclick=function(){
+ $('camErr').textContent='';$('result').hidden=true;$('next').hidden=true;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camErr').textContent='Caméra non disponible sur ce navigateur. Utilisez « Rechercher ».';return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(s){
+  stream=s;var v=$('v');v.setAttribute('playsinline','');v.muted=true;v.srcObject=s;
+  v.play().then(function(){$('camBox').hidden=false;$('startCam').hidden=true;scanning=true;busy=false;loop()});
+ }).catch(function(){$('camErr').textContent='Accès à la caméra refusé. Autorisez-la dans les réglages du navigateur.'})};
+function loop(){
+ if(!scanning)return;var v=$('v');
+ if(v.readyState>=2&&!busy&&v.videoWidth){
+  var c=$('cv'),w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);c.width=w;c.height=h;
+  var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);
+  var d=x.getImageData(0,0,w,h),code=window.jsQR&&jsQR(d.data,w,h,{inversionAttempts:'dontInvert'});
+  if(code&&code.data){var id=extractId(code.data);if(id){busy=true;if(navigator.vibrate)navigator.vibrate(120);lookup(id);}}
+ }
+ requestAnimationFrame(loop)}
+var IMGS={};
+function nk(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function tblHtml(t){var u=IMGS[nk(t)];return u?'<img class="tbimg" src="'+u+'" alt="Table '+esc(t)+'">':'<div class="sm">TABLE</div><div class="tb">'+esc(t||'—')+'</div>'}
+var PROTL=function(r){return r.proto&&r.proto.length?'<div class="sm">PROTOCOLE</div><div class="dr">'+r.proto.map(esc).join(', ')+'</div>':''};
+var AG='',LAST=0,PTM=null,FIRST=true,AC=null,WL=null,ND=0;
+function tone(f,d,l){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);var t=AC.currentTime+d;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.start(t);o.stop(t+l+.05)}catch(e){}}
+function ring(){tone(880,0,.35);tone(1175,.4,.35);tone(880,.8,.35);if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}
+function loadAgents(){
+ api({action:'agents'}).then(function(r){
+  if(r.error){$('postErr').textContent='Code d’accès invalide.';return}
+  var l=r.list||[],cur='';try{cur=localStorage.getItem('agent_v1')||''}catch(e){}
+  $('agent').innerHTML='<option value="*">Tous les protocoles (superviseur)</option>'+l.map(function(p){return '<option value="'+esc(p.p)+'"'+(p.p===cur?' selected':'')+'>'+esc(p.p)+(p.all?' · toutes les tables':(p.tk.length?' · tables '+esc(p.tk.join(', ')):''))+(p.tg?' · 📲':'')+'</option>'}).join('');
+  $('postErr').textContent=l.length?'':'Aucun protocole défini : remplissez l’onglet « Protocoles MR » du Google Sheet (colonne A : nom, colonne B : numéros de tables).';
+ }).catch(function(e){$('postErr').textContent=errMsg(e)})}
+function addAl(a,isNew){
+ var h=document.createElement('div');h.className='al '+(isNew?'new':'old');
+ h.innerHTML='<b>🔔 '+esc(a.table||'Table ?')+'</b><div class="big">'+esc(a.name)+'</div><div>'+esc(a.n)+' personne(s)'+(a.drink?' · '+dl(a.drink):'')+'</div><div>👥 Protocole : <b style="display:inline;font-size:inherit">'+(a.proto&&a.proto.length?a.proto.map(esc).join(', '):'non attribué')+'</b></div><div>🕗 arrivé à '+new Date(a.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</div><button type="button">Vu ✓</button>';
+ h.querySelector('button').onclick=function(){h.remove()};
+ $('alerts').insertBefore(h,$('alerts').firstChild)}
+function poll(){
+ api({action:'alerts',agent:AG,since:LAST}).then(function(r){
+  if(r.error){$('postErr').textContent='Code d’accès invalide.';return}
+  $('postErr').textContent='';LAST=r.now||LAST;
+  (r.list||[]).forEach(function(a){addAl(a,!FIRST)});
+  if(!FIRST&&r.list&&r.list.length){ring()}
+  FIRST=false;$('postSt').textContent='● En ligne · '+AGL+' · dernière vérification '+new Date().toLocaleTimeString('fr-FR')+' · gardez l’écran allumé';
+ }).catch(function(){$('postSt').textContent='⚠ Connexion perdue, nouvelle tentative…'})}
+var AGL='';
+function wl(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
+$('postGo').onclick=function(){
+ AG=$('agent').value;AGL=$('agent').options[$('agent').selectedIndex].text.split(' · ')[0];
+ try{localStorage.setItem('agent_v1',AG)}catch(e){}
+ tone(660,0,.15);FIRST=true;LAST=0;$('alerts').innerHTML='';clearInterval(PTM);wl();poll();PTM=setInterval(poll,5000);
+ $('postGo').textContent='🔔 Alertes actives';}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&PTM){wl();poll()}});
+var BEERS=['Castel','Beaufort','Nkoyi','Likofi','Heineken'];
+function dl(s){return String(s).split(' + ').map(function(x){return ic(x)+' '+esc(x)}).join(' · ')}
+function ic(b){return BEERS.indexOf(b)>-1?'🍺':'🥤'}
+function show(cls,html){var r=$('result');r.className='res '+cls;r.innerHTML=html;r.hidden=false;$('next').hidden=false}
+function lookup(id){
+ show('warn','<h2>Recherche…</h2>');
+ api({action:'check',id:id,ev:CER}).then(function(r){
+  if(r.error){show('bad','<h2>Code d’accès invalide</h2>');return}
+  if(r.wrong){show('bad','<h2>✗ Autre mariage</h2><div class="sm">Ce QR code est celui du '+esc(r.wrong)+'. Il n’est pas valable ici.</div>');return}
+  if(!r.ok){show('bad','<h2>✗ QR code inconnu</h2><div class="sm">Cet invité n’a pas confirmé sa présence. Utilisez « Rechercher ».</div>');return}
+  var body='<div class="nm">'+esc(r.name)+'</div>'+tblHtml(r.table)+PROTL(r)+'<div class="sm">BOISSON</div><div class="dr">'+(r.drink?dl(r.drink):'Non choisie')+'</div><div class="sm">'+esc(r.n)+' personne(s) · '+esc(r.ev)+'</div>';
+  if(r.deja)show('warn','<h2>⚠ Déjà scanné à '+esc(r.at)+'</h2>'+body);else show('ok','<h2>✓ Invité valide</h2>'+body);
+ }).catch(function(e){show('bad','<h2>Erreur</h2><div class="sm">'+errMsg(e)+'</div>')})}
+$('next').onclick=function(){$('result').hidden=true;$('next').hidden=true;busy=false};
+
+// Recherche par nom
+var tm=null;
+$('q').oninput=function(){clearTimeout(tm);var v=this.value.trim();
+ if(v.length<2){$('list').innerHTML='<span class="small">Tapez au moins 2 lettres.</span>';return}
+ tm=setTimeout(function(){
+  $('list').innerHTML='<span class="small">Recherche…</span>';
+  api({action:'search',q:v,ev:CER}).then(function(r){
+   if(r.error){$('list').textContent='Code d’accès invalide.';return}
+   if(!r.list.length){$('list').innerHTML='<span class="small">Aucun invité trouvé.</span>';return}
+   $('list').innerHTML=r.list.map(function(g){return '<div class="item"><b>'+esc(g.n)+'</b><span class="pill">Table : '+esc(g.t)+'</span><span class="tag">'+esc(g.ev)+(g.r?(g.a?' · arrivé à '+esc(g.a):' · a confirmé'):' · pas de réponse')+(g.b?' · '+dl(g.b):'')+'</span></div>'}).join('')
+  }).catch(function(e){$('list').textContent=errMsg(e)})
+ },300)};
+</script>
+</body>
+</html>
